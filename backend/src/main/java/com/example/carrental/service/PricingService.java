@@ -6,7 +6,7 @@ import java.time.*;
 import static java.math.RoundingMode.HALF_UP;
 
 /**
- * Pure pricing logic (PLAN 8.4 / 26.5): all money math lives in the backend.
+ * Pure pricing logic: all money math lives in the backend.
  * Cheapest decomposition of months (30d) / weeks (7d) / days is searched;
  * weekend surcharge is optional and applied per Saturday/Sunday in the period.
  */

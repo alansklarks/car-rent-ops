@@ -30,7 +30,7 @@ public class WebViewManager {
                 log.error("WebView load failed",ex);
             }
             if(nw==Worker.State.SUCCEEDED){
-                // No unrestricted JS bridge is exposed (PLAN 3.4). Only a narrow read-only status probe if needed.
+                // No unrestricted JS bridge is exposed. Only a narrow read-only status probe if needed.
                 try{
                     Object win=engine.executeScript("window");
                     if(win instanceof JSObject js && debug){

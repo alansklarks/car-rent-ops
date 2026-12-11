@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.Objects;
 
-/** Resolves the per-user application data directory (PLAN 26.3). Never the installation dir. */
+/** Resolves the per-user application data directory. Never the installation dir. */
 public record AppPaths(Path root, Path databaseFile, Path backupDir, Path documentsDir, Path invoicesDir, Path logsDir, Path configDir) {
     private static final Logger log = LoggerFactory.getLogger(AppPaths.class);
 

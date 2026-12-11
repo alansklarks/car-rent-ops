@@ -14,7 +14,7 @@ import java.util.Base64;
 /**
  * Minimal signed bearer token (HMAC-SHA256, JWT-shaped) for the local desktop API.
  * Secret is generated once and stored in the user-data config dir with 0600 perms.
- * Tokens expire after 12 hours (session expiration, PLAN 17).
+ * Tokens expire after 12 hours (session expiration).
  */
 @Component
 public class JwtService {
