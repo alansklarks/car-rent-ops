@@ -60,7 +60,7 @@ function CustomerFormModal({ open, initial, onClose }: { open: boolean; initial:
         <Field label="Personal ID / passport"><input className="input" value={form.personalId} onChange={set('personalId')} /></Field>
         <Field label="Date of birth"><input className="input" type="date" value={form.dateOfBirth} onChange={set('dateOfBirth')} /></Field>
         <Field label="Address"><input className="input" value={form.address} onChange={set('address')} /></Field>
-        <Field label="Driving license number"><input className="input" value={form.drivingLicenseNumber} onChange={set('drivingLicenseNumber')} hint="Required before a rental can be started." /></Field>
+        <Field label="Driving license number" hint="Required before a rental can be started."><input className="input" value={form.drivingLicenseNumber} onChange={set('drivingLicenseNumber')} /></Field>
         <Field label="License issue date"><input className="input" type="date" value={form.drivingLicenseIssueDate} onChange={set('drivingLicenseIssueDate')} /></Field>
         <Field label="License expiration"><input className="input" type="date" value={form.drivingLicenseExpirationDate} onChange={set('drivingLicenseExpirationDate')} /></Field>
         <div className="sm:col-span-2"><Field label="Notes"><textarea className="input" rows={2} value={form.notes} onChange={set('notes')} /></Field></div>

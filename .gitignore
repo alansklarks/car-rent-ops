@@ -18,3 +18,14 @@ dist/
 .DS_Store
 .idea/
 .vscode/settings.json
+# Built frontend assets (scripts/build-frontend.sh copies them here)
+backend/src/main/resources/static/*
+!backend/src/main/resources/static/.gitkeep
+
+# Packaging outputs
+packaging/output/
+packaging/input/
+packaging/runtime-image/
+
+# Local dev data
+.run/

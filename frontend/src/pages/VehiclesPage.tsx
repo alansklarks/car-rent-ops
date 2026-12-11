@@ -115,8 +115,8 @@ function VehicleFormModal({ open, initial, onClose }: { open: boolean; initial: 
         <Field label="Purchase date"><input className="input" type="date" value={form.purchaseDate} onChange={set('purchaseDate')} /></Field>
         <Field label="Purchase price"><input className="input" type="number" step="0.01" min="0" value={form.purchasePrice} onChange={set('purchasePrice')} /></Field>
         <Field label="Daily rental price *"><input className="input" type="number" step="0.01" min="0" value={form.dailyRentalPrice} onChange={set('dailyRentalPrice')} required /></Field>
-        <Field label="Weekly rental price"><input className="input" type="number" step="0.01" min="0" value={form.weeklyRentalPrice} onChange={set('weeklyRentalPrice')} hint="Blank = 7 × daily rate." /></Field>
-        <Field label="Monthly rental price"><input className="input" type="number" step="0.01" min="0" value={form.monthlyRentalPrice} onChange={set('monthlyRentalPrice')} hint="Blank = 30 × daily rate." /></Field>
+        <Field label="Weekly rental price" hint="Blank = 7 × daily rate."><input className="input" type="number" step="0.01" min="0" value={form.weeklyRentalPrice} onChange={set('weeklyRentalPrice')} /></Field>
+        <Field label="Monthly rental price" hint="Blank = 30 × daily rate."><input className="input" type="number" step="0.01" min="0" value={form.monthlyRentalPrice} onChange={set('monthlyRentalPrice')} /></Field>
         <Field label="Status">
           <select className="select" value={form.status} onChange={set('status')}>
             {VEHICLE_STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
