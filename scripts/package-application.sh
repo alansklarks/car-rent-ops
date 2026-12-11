@@ -30,7 +30,7 @@ rm -rf "$RUNTIME"
 FX_JARS="$(find "$HOME/.m2/repository/org/openjfx" -name 'javafx-*.jar' | grep -v sources | grep -v javadoc | tr '\n' ':' || true)"
 if [ -n "$FX_JARS" ]; then
   jlink --module-path "$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")/jmods:$HOME/.m2/repository/org/openjfx/javafx-base/${JAVAFX_VERSION:-23.0.2}:$HOME/.m2/repository/org/openjfx/javafx-graphics/${JAVAFX_VERSION:-23.0.2}:$HOME/.m2/repository/org/openjfx/javafx-controls/${JAVAFX_VERSION:-23.0.2}:$HOME/.m2/repository/org/openjfx/javafx-web/${JAVAFX_VERSION:-23.0.2}:$HOME/.m2/repository/org/openjfx/javafx-media/${JAVAFX_VERSION:-23.0.2}:$FX_JARS" \
-    --add-modules java.desktop,javafx.controls,javafx.web,javafx.swing \
+    --add-modules java.se,jdk.unsupported,javafx.controls,javafx.web,javafx.swing \
     --output "$RUNTIME" --no-header-files --no-man-pages --compress=zip-6 2>/dev/null \
     || echo "WARNING: jlink with JavaFX modules failed; jpackage will use the JDK runtime (JavaFX then loads from the fat jar)."
 fi
@@ -44,8 +44,13 @@ esac
 
 mkdir -p "$OUT" "$ROOT/packaging/input"
 cp "$JAR" "$ROOT/packaging/input/"
+# jpackage refuses to overwrite an existing app-image/installer of the same name.
+rm -rf "$OUT/$APP_NAME" "$OUT/$APP_NAME-$VERSION"* 2>/dev/null || true
 
 echo "Running jpackage (--type $TYPE)…"
+# NOTE: launch via Spring Boot's JarLauncher (jar root) because the app classes
+# live under BOOT-INF/classes in the fat jar; the manifest Start-Class points
+# JarLauncher at com.example.carrental.CarRentalApplication.
 jpackage \
   --type "$TYPE" \
   --input "$ROOT/packaging/input" \
@@ -55,7 +60,7 @@ jpackage \
   --vendor "Car Rental Desktop" \
   --description "Offline car rental management desktop application" \
   --main-jar car-rental-desktop.jar \
-  --main-class com.example.carrental.CarRentalApplication \
+  --main-class org.springframework.boot.loader.launch.JarLauncher \
   ${ICON_ARG[@]+"${ICON_ARG[@]}"} \
   $("$RUNTIME/bin/java" -version >/dev/null 2>&1 && echo "--runtime-image $RUNTIME")
 

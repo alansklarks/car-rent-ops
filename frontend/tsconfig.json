@@ -10,6 +10,7 @@
     "noUnusedParameters": false,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "noEmit": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["vitest/globals", "@testing-library/jest-dom"]
   },
