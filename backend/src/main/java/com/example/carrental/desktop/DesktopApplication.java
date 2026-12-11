@@ -1,0 +1,123 @@
+package com.example.carrental.desktop;
+import com.example.carrental.CarRentalApplication;
+import com.example.carrental.config.AppPaths;
+import com.example.carrental.service.SettingsService;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.scene.control.*;
+import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.SpringApplication;
+import org.springframework.context.ConfigurableApplicationContext;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.time.Duration;
+import java.util.concurrent.*;
+
+public class DesktopApplication extends Application {
+    private static final Logger log = LoggerFactory.getLogger(DesktopApplication.class);
+    private ConfigurableApplicationContext springContext;
+    private int port;
+    private ApplicationLifecycleManager lifecycle;
+    private SystemTrayManager tray;
+    private MainWindow mainWindow;
+    private WebViewManager webViewManager;
+    private boolean explicitExit=false;
+
+    @Override
+    public void start(Stage primaryStage){
+        AppPaths paths=AppPaths.resolve();
+        lifecycle=new ApplicationLifecycleManager();
+        if(!lifecycle.acquireSingleInstanceLock(paths)){
+            showSingleInstanceMessage(primaryStage);
+            return;
+        }
+        String portProp=System.getProperty("carrental.port", System.getenv("CARRENTAL_PORT"));
+        int preferred=portProp==null?18080:Integer.parseInt(portProp);
+        port=AppPaths.findFreePort(preferred);
+        System.setProperty("server.port", String.valueOf(port));
+        System.setProperty("server.address","127.0.0.1");
+
+        boolean debug=Boolean.getBoolean("carrental.debug") || "true".equalsIgnoreCase(System.getenv("CARRENTAL_DEBUG"));
+        webViewManager=new WebViewManager(port,debug);
+        mainWindow=new MainWindow(primaryStage,webViewManager);
+        primaryStage.show();
+
+        primaryStage.setOnCloseRequest(e->{
+            if(!explicitExit && tray!=null && tray.isAvailable() && minimizeToTrayEnabled()){
+                e.consume();
+                primaryStage.hide();
+                log.info("Window hidden to tray (Spring Boot keeps running)");
+            } else if(!explicitExit && tray!=null && tray.isAvailable()){
+                // minimize-to-tray disabled in settings -> confirm exit
+                e.consume(); confirmExit(primaryStage);
+            }
+            // else allow exit and stop() handles shutdown
+        });
+
+        lifecycle.executor().submit(()->{
+            try{
+                Platform.runLater(()->mainWindow.setStatus("Starting backend on 127.0.0.1:"+port+" …"));
+                springContext=CarRentalApplication.startSpring(port);
+                waitUntilReady(Duration.ofSeconds(60));
+                // System tray AFTER backend ready
+                tray=new SystemTrayManager(
+                    ()->Platform.runLater(()->{ primaryStage.show(); primaryStage.toFront(); }),
+                    ()->Platform.runLater(()->{ explicitExit=true; Platform.exit(); }),
+                    route->Platform.runLater(()->{ primaryStage.show(); webViewManager.navigateToRoute(route); })
+                );
+                boolean trayOk=tray.init();
+                if(!trayOk) log.info("Tray unavailable; using window controls as fallback");
+                Platform.runLater(()->{
+                    mainWindow.showWebView();
+                    webViewManager.load("http://127.0.0.1:"+port+"/");
+                });
+            }catch(Exception ex){
+                log.error("Backend startup failed",ex);
+                Platform.runLater(()->mainWindow.showError("Backend failed to start: "+ex.getMessage()));
+            }
+        });
+    }
+
+    private boolean minimizeToTrayEnabled(){
+        try{ return springContext!=null && springContext.getBean(SettingsService.class).getBoolean("minimize_to_tray",true); }
+        catch(Exception e){ return true; }
+    }
+    private void confirmExit(Stage stage){
+        Alert alert=new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Exit Car Rental Desktop?");
+        alert.setHeaderText(null);
+        alert.setContentText("Unsaved form data in the browser may be lost.");
+        alert.getButtonTypes().setAll(ButtonType.YES,ButtonType.NO);
+        alert.showAndWait().ifPresent(b->{ if(b==ButtonType.YES){ explicitExit=true; Platform.exit(); } });
+    }
+    private void waitUntilReady(Duration timeout) throws Exception {
+        long deadline=System.nanoTime()+timeout.toNanos();
+        while(System.nanoTime()<deadline){
+            if(lifecycle.isShuttingDown()) throw new IllegalStateException("Shutting down");
+            try{
+                HttpURLConnection c=(HttpURLConnection)new URL("http://127.0.0.1:"+port+"/api/ready").openConnection();
+                c.setConnectTimeout(1000); c.setReadTimeout(1000);
+                if(c.getResponseCode()<500) return;
+            }catch(Exception ignored){}
+            Thread.sleep(500);
+        }
+        throw new IllegalStateException("Backend did not become ready within "+timeout);
+    }
+    private void showSingleInstanceMessage(Stage stage){
+        Alert alert=new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Car Rental Desktop is already running");
+        alert.setHeaderText(null);
+        alert.setContentText("Another instance is already running. Please use the running instance (check the system tray).");
+        alert.showAndWait();
+        Platform.exit();
+    }
+
+    @Override public void stop(){
+        log.info("Desktop stop: shutting down Spring Boot");
+        try{ if(tray!=null) tray.remove(); }catch(Exception ignored){}
+        try{ if(springContext!=null) springContext.close(); }catch(Exception ignored){}
+        try{ if(lifecycle!=null) lifecycle.beginShutdown(); }catch(Exception ignored){}
+    }
+}
