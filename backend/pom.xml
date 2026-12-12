@@ -106,6 +106,20 @@
             <version>${poi.version}</version>
         </dependency>
 
+        <!-- Linux system tray via StatusNotifierItem (GNOME/Wayland has no
+             X11 system tray for java.awt). Pure Java: the "native" transport
+             uses JDK unix-domain sockets, no libdbus/JNR needed. -->
+        <dependency>
+            <groupId>com.github.hypfvieh</groupId>
+            <artifactId>dbus-java-core</artifactId>
+            <version>5.1.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.hypfvieh</groupId>
+            <artifactId>dbus-java-transport-native-unixsocket</artifactId>
+            <version>5.1.1</version>
+        </dependency>
+
         <!-- Tests -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

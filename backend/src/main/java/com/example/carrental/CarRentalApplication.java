@@ -36,6 +36,11 @@ public class CarRentalApplication {
         System.setProperty("server.port", String.valueOf(port));
         System.setProperty("server.address", "127.0.0.1");
         SpringApplication app = new SpringApplication(CarRentalApplication.class);
+        // Desktop shell: Spring Boot otherwise sets java.awt.headless=true in
+        // configureHeadlessProperty(), which permanently disables the AWT
+        // system tray if it is initialized after the context starts (this is
+        // why the tray must also be installed before/alongside startup).
+        app.setHeadless(false);
         app.setWebApplicationType(org.springframework.boot.WebApplicationType.SERVLET);
         return app.run(new String[0]);
     }

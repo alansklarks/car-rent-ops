@@ -8,9 +8,11 @@ ARGS=(-q -DskipTests=false)
 for a in "$@"; do
   if [ "$a" = "--skip-tests" ]; then ARGS=(-q -DskipTests=true); fi
 done
+# `clean` guards against stale classes produced by IDE batch compilers
+# (ECJ "unresolved compilation problem" stubs were once packaged this way).
 if [ -x ./mvnw ]; then
-  ./mvnw "${ARGS[@]}" package
+  ./mvnw "${ARGS[@]}" clean package
 else
-  mvn "${ARGS[@]}" package
+  mvn "${ARGS[@]}" clean package
 fi
 echo "Built: $ROOT/backend/target/car-rental-desktop.jar"

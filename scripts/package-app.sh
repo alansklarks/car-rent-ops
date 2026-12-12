@@ -65,7 +65,7 @@ esac
   --main-jar car-rental-desktop.jar \
   --main-class org.springframework.boot.loader.launch.JarLauncher \
   --module-path "$FX_STAGED" \
-  --add-modules javafx.controls,javafx.web,java.desktop,java.naming,java.sql,java.management,java.xml,jdk.crypto.ec,java.security.jgss,java.security.sasl,java.rmi,java.instrument,java.prefs,java.sql.rowset,java.compiler,jdk.unsupported \
+  --add-modules javafx.controls,javafx.web,java.desktop,java.naming,java.sql,java.management,java.xml,jdk.crypto.ec,java.security.jgss,java.security.sasl,java.rmi,java.instrument,java.prefs,java.sql.rowset,java.compiler,jdk.unsupported,jdk.security.auth \
   "${ICON_ARGS[@]}"
 
 echo "Package ($TYPE) created in: $ROOT/dist-app"

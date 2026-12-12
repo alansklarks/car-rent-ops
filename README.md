@@ -104,6 +104,15 @@ Key rules enforced **by the backend**:
   theme, minimize-to-tray and backup retention; it also runs integrity
   checks and backup/restore. If the tray is unavailable (headless Linux),
   the app still runs normally and window controls remain available.
+- Tray backends: on Linux the app first registers a **StatusNotifierItem**
+  over D-Bus (displayed by GNOME/Ubuntu via the `ubuntu-appindicators`
+  extension and by KDE Plasma natively), and falls back to the classic
+  `java.awt` tray — which mutter also embeds into the top bar for
+  XWayland apps on Ubuntu. The tray must be installed before Spring Boot
+  starts (Boot otherwise forces `java.awt.headless=true` and AWT can
+  never show an icon), mirroring hotel-ops. The tray can be turned off
+  entirely with `-Dcarrental.tray-enabled=false`
+  (or `CARRENTAL_TRAY_ENABLED=false`).
 
 ## Data locations
 

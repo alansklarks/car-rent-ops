@@ -58,19 +58,29 @@ public class DesktopApplication extends Application {
             // else allow exit and stop() handles shutdown
         });
 
+        // Install the tray NOW, on the FX thread, before Spring Boot starts
+        // (mirrors hotel-ops). Spring Boot's configureHeadlessProperty() sets
+        // java.awt.headless=true when its context starts; initializing AWT
+        // only afterwards leaves GraphicsEnvironment permanently headless
+        // and the AWT tray can never appear. startSpring() also calls
+        // setHeadless(false) as a second line of defence.
+        if(trayEnabled()){
+            tray=new SystemTrayManager(
+                ()->Platform.runLater(()->{ primaryStage.show(); primaryStage.toFront(); }),
+                ()->Platform.runLater(()->{ explicitExit=true; Platform.exit(); }),
+                route->Platform.runLater(()->{ primaryStage.show(); webViewManager.navigateToRoute(route); })
+            );
+            boolean trayOk=tray.init();
+            if(!trayOk) log.info("Tray unavailable; using window controls as fallback");
+        } else {
+            log.info("System tray disabled (carrental.tray-enabled=false); using window controls");
+        }
+
         lifecycle.executor().submit(()->{
             try{
                 Platform.runLater(()->mainWindow.setStatus("Starting backend on 127.0.0.1:"+port+" …"));
                 springContext=CarRentalApplication.startSpring(port);
                 waitUntilReady(Duration.ofSeconds(60));
-                // System tray AFTER backend ready
-                tray=new SystemTrayManager(
-                    ()->Platform.runLater(()->{ primaryStage.show(); primaryStage.toFront(); }),
-                    ()->Platform.runLater(()->{ explicitExit=true; Platform.exit(); }),
-                    route->Platform.runLater(()->{ primaryStage.show(); webViewManager.navigateToRoute(route); })
-                );
-                boolean trayOk=tray.init();
-                if(!trayOk) log.info("Tray unavailable; using window controls as fallback");
                 Platform.runLater(()->{
                     mainWindow.showWebView();
                     webViewManager.load("http://127.0.0.1:"+port+"/");
@@ -82,6 +92,12 @@ public class DesktopApplication extends Application {
         });
     }
 
+    private boolean trayEnabled(){
+        // carrental.tray-enabled (application.yml) bridged via system property / env, mirroring carrental.port handling.
+        String v=System.getProperty("carrental.tray-enabled",
+            System.getenv("CARRENTAL_TRAY_ENABLED") != null ? System.getenv("CARRENTAL_TRAY_ENABLED") : "true");
+        return !"false".equalsIgnoreCase(v.trim());
+    }
     private boolean minimizeToTrayEnabled(){
         try{ return springContext!=null && springContext.getBean(SettingsService.class).getBoolean("minimize_to_tray",true); }
         catch(Exception e){ return true; }
@@ -111,7 +127,7 @@ public class DesktopApplication extends Application {
         Alert alert=new Alert(Alert.AlertType.WARNING);
         alert.setTitle("Car Rental Desktop is already running");
         alert.setHeaderText(null);
-        alert.setContentText("Another instance is already running. Please use the running instance (check the system tray).");
+        alert.setContentText("Another instance is already running. Please use the running instance (check the taskbar / system tray).");
         alert.showAndWait();
         Platform.exit();
     }
