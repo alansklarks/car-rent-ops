@@ -7,8 +7,9 @@ import {
   ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, SortTh, Spinner, StatusBadge,
   errorMessage, sortItems, usePagination, type SortState,
 } from '../components/ui';
+import DatePicker from '../components/DatePicker';
 import type { CustomerDto, DocumentDto } from '../types/api';
-import { daysFromNow, fmtDate, fmtDateTime, fmtMoney, humanize } from '../utils/format';
+import { daysFromNow, fmtDate, fmtDateTime, fmtMoney, humanize, todayISO } from '../utils/format';
 
 interface CustomerForm {
   firstName: string; lastName: string; phone: string; email: string; personalId: string; dateOfBirth: string;
@@ -58,11 +59,11 @@ function CustomerFormModal({ open, initial, onClose }: { open: boolean; initial:
         <Field label="Phone"><input className="input" value={form.phone} onChange={set('phone')} /></Field>
         <Field label="Email"><input className="input" type="email" value={form.email} onChange={set('email')} /></Field>
         <Field label="Personal ID / passport"><input className="input" value={form.personalId} onChange={set('personalId')} /></Field>
-        <Field label="Date of birth"><input className="input" type="date" value={form.dateOfBirth} onChange={set('dateOfBirth')} /></Field>
+        <Field label="Date of birth"><DatePicker value={form.dateOfBirth} max={todayISO()} onChange={(v) => setForm((f) => ({ ...f, dateOfBirth: v }))} /></Field>
         <Field label="Address"><input className="input" value={form.address} onChange={set('address')} /></Field>
         <Field label="Driving license number" hint="Required before a rental can be started."><input className="input" value={form.drivingLicenseNumber} onChange={set('drivingLicenseNumber')} /></Field>
-        <Field label="License issue date"><input className="input" type="date" value={form.drivingLicenseIssueDate} onChange={set('drivingLicenseIssueDate')} /></Field>
-        <Field label="License expiration"><input className="input" type="date" value={form.drivingLicenseExpirationDate} onChange={set('drivingLicenseExpirationDate')} /></Field>
+        <Field label="License issue date"><DatePicker value={form.drivingLicenseIssueDate} onChange={(v) => setForm((f) => ({ ...f, drivingLicenseIssueDate: v }))} /></Field>
+        <Field label="License expiration"><DatePicker value={form.drivingLicenseExpirationDate} onChange={(v) => setForm((f) => ({ ...f, drivingLicenseExpirationDate: v }))} /></Field>
         <div className="sm:col-span-2"><Field label="Notes"><textarea className="input" rows={2} value={form.notes} onChange={set('notes')} /></Field></div>
         {error ? <p className="sm:col-span-2 text-sm text-red-600 dark:text-red-400" role="alert">{error}</p> : null}
         <div className="sm:col-span-2 flex justify-end gap-2">
@@ -178,7 +179,7 @@ function CustomerDetail({ customer, onClose, onEdit }: { customer: CustomerDto; 
                 <option value="OTHER">Other</option>
               </select>
             </Field>
-            <Field label="Expiration (optional)"><input className="input" type="date" value={docExp} onChange={(e) => setDocExp(e.target.value)} /></Field>
+            <Field label="Expiration (optional)"><DatePicker value={docExp} onChange={setDocExp} /></Field>
             <label className="btn-secondary cursor-pointer">
               {uploading ? 'Uploading…' : 'Upload document'}
               <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={uploading}

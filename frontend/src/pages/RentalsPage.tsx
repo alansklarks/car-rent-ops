@@ -6,6 +6,7 @@ import { useAuth, useToast, hasRole } from '../store/AppStore';
 import {
   EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, Spinner, StatusBadge, errorMessage, usePagination,
 } from '../components/ui';
+import { DateTimePicker } from '../components/DatePicker';
 import type { PaymentDto, RentalDto } from '../types/api';
 import { PAYMENT_METHODS, PAYMENT_TYPES, RENTAL_STATUSES } from '../types/api';
 import { fmtDateTime, fmtMoney, fromDateTimeInputValue, humanize, numOrNull, toDateTimeInputValue } from '../utils/format';
@@ -174,7 +175,7 @@ function RentalDetail({ rental, onClose }: { rental: RentalDto; onClose: () => v
       {rental.status === 'ACTIVE' && canEdit ? (
         <>
           <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); extendMut.mutate(); }}>
-            <Field label="Extend planned return to"><input className="input" type="datetime-local" value={extendAt} onChange={(e) => setExtendAt(e.target.value)} required /></Field>
+            <Field label="Extend planned return to"><DateTimePicker value={extendAt} min={rental.plannedReturnAt.slice(0, 10)} onChange={setExtendAt} /></Field>
             <button className="btn-secondary" disabled={extendMut.isPending}>{extendMut.isPending ? 'Extending…' : 'Extend rental'}</button>
           </form>
 
@@ -201,7 +202,7 @@ function RentalDetail({ rental, onClose }: { rental: RentalDto; onClose: () => v
 
       <Modal open={showComplete} title={`Complete rental ${rental.code}`} onClose={() => setShowComplete(false)} wide>
         <form className="grid sm:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); setError(''); completeMut.mutate(); }}>
-          <Field label="Actual return *"><input className="input" type="datetime-local" value={actualReturnAt} onChange={(e) => setActualReturnAt(e.target.value)} required /></Field>
+          <Field label="Actual return *"><DateTimePicker value={actualReturnAt} onChange={setActualReturnAt} /></Field>
           <Field label="Return mileage (km)"><input className="input" type="number" min="0" value={returnMileage} onChange={(e) => setReturnMileage(e.target.value)} /></Field>
           <Field label="Return fuel level %"><input className="input" type="number" min="0" max="100" value={returnFuel} onChange={(e) => setReturnFuel(e.target.value)} /></Field>
           <Field label="Return condition"><input className="input" value={returnCondition} onChange={(e) => setReturnCondition(e.target.value)} /></Field>

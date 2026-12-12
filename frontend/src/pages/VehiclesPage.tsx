@@ -7,6 +7,7 @@ import {
   ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, SortTh, Spinner, StatusBadge,
   errorMessage, sortItems, usePagination, type SortState,
 } from '../components/ui';
+import DatePicker from '../components/DatePicker';
 import type { DocumentDto, MaintenanceDto, VehicleDto } from '../types/api';
 import { FUEL_TYPES, TRANSMISSIONS, VEHICLE_CATEGORIES, VEHICLE_STATUSES } from '../types/api';
 import { daysFromNow, fmtDate, fmtMoney, fmtNum, humanize } from '../utils/format';
@@ -112,7 +113,7 @@ function VehicleFormModal({ open, initial, onClose }: { open: boolean; initial: 
         <Field label="Seats"><input className="input" type="number" min="1" value={form.seats} onChange={set('seats')} /></Field>
         <Field label="Mileage (km)"><input className="input" type="number" min="0" value={form.mileage} onChange={set('mileage')} /></Field>
         <Field label="Engine capacity (cc)"><input className="input" type="number" min="0" value={form.engineCapacityCc} onChange={set('engineCapacityCc')} /></Field>
-        <Field label="Purchase date"><input className="input" type="date" value={form.purchaseDate} onChange={set('purchaseDate')} /></Field>
+        <Field label="Purchase date"><DatePicker value={form.purchaseDate} onChange={(v) => setForm((f) => ({ ...f, purchaseDate: v }))} /></Field>
         <Field label="Purchase price"><input className="input" type="number" step="0.01" min="0" value={form.purchasePrice} onChange={set('purchasePrice')} /></Field>
         <Field label="Daily rental price *"><input className="input" type="number" step="0.01" min="0" value={form.dailyRentalPrice} onChange={set('dailyRentalPrice')} required /></Field>
         <Field label="Weekly rental price" hint="Blank = 7 × daily rate."><input className="input" type="number" step="0.01" min="0" value={form.weeklyRentalPrice} onChange={set('weeklyRentalPrice')} /></Field>
@@ -122,10 +123,10 @@ function VehicleFormModal({ open, initial, onClose }: { open: boolean; initial: 
             {VEHICLE_STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
           </select>
         </Field>
-        <Field label="Registration expires"><input className="input" type="date" value={form.registrationExpirationDate} onChange={set('registrationExpirationDate')} /></Field>
-        <Field label="Insurance expires"><input className="input" type="date" value={form.insuranceExpirationDate} onChange={set('insuranceExpirationDate')} /></Field>
-        <Field label="Inspection expires"><input className="input" type="date" value={form.inspectionExpirationDate} onChange={set('inspectionExpirationDate')} /></Field>
-        <Field label="Next maintenance"><input className="input" type="date" value={form.nextMaintenanceDate} onChange={set('nextMaintenanceDate')} /></Field>
+        <Field label="Registration expires"><DatePicker value={form.registrationExpirationDate} onChange={(v) => setForm((f) => ({ ...f, registrationExpirationDate: v }))} /></Field>
+        <Field label="Insurance expires"><DatePicker value={form.insuranceExpirationDate} onChange={(v) => setForm((f) => ({ ...f, insuranceExpirationDate: v }))} /></Field>
+        <Field label="Inspection expires"><DatePicker value={form.inspectionExpirationDate} onChange={(v) => setForm((f) => ({ ...f, inspectionExpirationDate: v }))} /></Field>
+        <Field label="Next maintenance"><DatePicker value={form.nextMaintenanceDate} onChange={(v) => setForm((f) => ({ ...f, nextMaintenanceDate: v }))} /></Field>
         <Field label="Next maintenance mileage"><input className="input" type="number" min="0" value={form.nextMaintenanceMileage} onChange={set('nextMaintenanceMileage')} /></Field>
         <div className="sm:col-span-2">
           <Field label="Description"><textarea className="input" rows={2} value={form.description} onChange={set('description')} /></Field>
@@ -157,7 +158,7 @@ function DocUpload({ title, onUpload }: { title: string; onUpload: (file: File, 
           <option value="OTHER">Other</option>
         </select>
       </Field>
-      <Field label="Expiration (optional)"><input className="input" type="date" value={exp} onChange={(e) => setExp(e.target.value)} /></Field>
+      <Field label="Expiration (optional)"><DatePicker value={exp} onChange={setExp} /></Field>
       <label className="btn-secondary cursor-pointer">
         {busy ? 'Uploading…' : `Upload ${title.toLowerCase()}`}
         <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={busy}

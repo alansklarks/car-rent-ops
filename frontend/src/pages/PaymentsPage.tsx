@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, download } from '../services/api';
 import { useAuth, useToast, hasRole } from '../store/AppStore';
 import { EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, Spinner, errorMessage, usePagination } from '../components/ui';
+import { DateTimePicker } from '../components/DatePicker';
 import type { CustomerDto, PaymentDto, RentalDto } from '../types/api';
 import { PAYMENT_METHODS, PAYMENT_TYPES } from '../types/api';
 import { fmtDateTime, fmtMoney, humanize, numOrNull } from '../utils/format';
@@ -83,7 +84,7 @@ export function PaymentFormModal({ open, presetRentalId, presetCustomerId, onClo
           </select>
         </Field>
         <Field label="Amount *"><input className="input" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
-        <Field label="Paid at" hint="Blank = now."><input className="input" type="datetime-local" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} /></Field>
+        <Field label="Paid at" hint="Blank = now."><DateTimePicker value={paidAt} onChange={setPaidAt} /></Field>
         <Field label="Method">
           <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
             {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{humanize(m)}</option>)}

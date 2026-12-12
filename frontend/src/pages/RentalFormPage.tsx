@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
 import { useToast } from '../store/AppStore';
 import { ErrorState, Field, PageHeader, Spinner, errorMessage } from '../components/ui';
+import { DateTimePicker } from '../components/DatePicker';
 import type { CustomerDto, RentalDto, ReservationDto, ServiceDto, VehicleDto } from '../types/api';
 import { fmtMoney, fromDateTimeInputValue, humanize, numOrNull, toDateTimeInputValue } from '../utils/format';
 
@@ -164,9 +165,9 @@ export default function RentalFormPage() {
         {licenseWarning ? <p className="sm:col-span-2 text-sm text-amber-700 dark:text-amber-300" role="alert">{licenseWarning}</p> : null}
 
         <Field label="Start (handover) date & time">
-          <input className="input" type="datetime-local" value={startAt} disabled={fromReservation} onChange={(e) => setStartAt(e.target.value)} />
+          <DateTimePicker value={startAt} disabled={fromReservation} onChange={setStartAt} />
         </Field>
-        <Field label="Planned return *"><input className="input" type="datetime-local" value={plannedReturnAt} onChange={(e) => setPlannedReturnAt(e.target.value)} required /></Field>
+        <Field label="Planned return *"><DateTimePicker value={plannedReturnAt} min={startAt ? startAt.slice(0, 10) : undefined} onChange={setPlannedReturnAt} /></Field>
         <Field label="Start mileage (km)"><input className="input" type="number" min="0" value={startMileage} onChange={(e) => setStartMileage(e.target.value)} /></Field>
         <Field label="Fuel level %"><input className="input" type="number" min="0" max="100" value={startFuel} onChange={(e) => setStartFuel(e.target.value)} /></Field>
         <Field label="Pickup condition"><input className="input" value={pickupCondition} onChange={(e) => setPickupCondition(e.target.value)} placeholder="e.g. clean, no visible damage" /></Field>

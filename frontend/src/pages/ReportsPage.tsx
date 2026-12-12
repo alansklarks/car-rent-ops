@@ -4,6 +4,7 @@ import { api, download, qs } from '../services/api';
 import { useToast } from '../store/AppStore';
 import { ErrorState, Field, PageHeader, Spinner, StatCard, errorMessage } from '../components/ui';
 import { BarChart, ChartCard, DonutChart, HBars, LineChart } from '../components/Charts';
+import { DateTimePicker } from '../components/DatePicker';
 import type { ReportDto, SeriesPoint } from '../types/api';
 import { fmtMoney } from '../utils/format';
 
@@ -69,8 +70,8 @@ export default function ReportsPage() {
         )} />
 
       <div className="card p-3 mb-4 flex flex-wrap gap-2 items-end">
-        <Field label="Period from"><input className="input" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Period to"><input className="input" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label="Period from"><DateTimePicker value={from} onChange={setFrom} /></Field>
+        <Field label="Period to"><DateTimePicker value={to} min={from ? from.slice(0, 10) : undefined} onChange={setTo} /></Field>
         <Field label="Export dataset">
           <select className="select" value={exportType} onChange={(e) => setExportType(e.target.value)}>
             <option value="summary">Summary</option>

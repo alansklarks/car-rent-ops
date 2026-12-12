@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../services/api';
 import { useAuth, useToast, hasRole } from '../store/AppStore';
 import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, Spinner, StatusBadge, errorMessage, usePagination } from '../components/ui';
+import DatePicker from '../components/DatePicker';
 import type { MaintenanceDto, ServiceDto, VehicleDto } from '../types/api';
 import { MAINTENANCE_TYPES } from '../types/api';
 import { fmtDate, fmtMoney, numOrNull } from '../utils/format';
@@ -82,9 +83,9 @@ function MaintModal({ open, initial, onClose }: { open: boolean; initial: Mainte
             <option value="CANCELLED">Cancelled</option>
           </select>
         </Field>
-        <Field label="Performed date"><input className="input" type="date" value={form.performedDate} onChange={set('performedDate')} /></Field>
+        <Field label="Performed date"><DatePicker value={form.performedDate} onChange={(v) => setForm((f) => ({ ...f, performedDate: v }))} /></Field>
         <Field label="Mileage at service"><input className="input" type="number" min="0" value={form.mileage} onChange={set('mileage')} /></Field>
-        <Field label="Next maintenance date"><input className="input" type="date" value={form.nextMaintenanceDate} onChange={set('nextMaintenanceDate')} /></Field>
+        <Field label="Next maintenance date"><DatePicker value={form.nextMaintenanceDate} onChange={(v) => setForm((f) => ({ ...f, nextMaintenanceDate: v }))} /></Field>
         <Field label="Next maintenance mileage"><input className="input" type="number" min="0" value={form.nextMaintenanceMileage} onChange={set('nextMaintenanceMileage')} /></Field>
         <div className="sm:col-span-2"><Field label="Notes"><textarea className="input" rows={2} value={form.notes} onChange={set('notes')} /></Field></div>
         {error ? <p className="sm:col-span-2 text-sm text-red-600 dark:text-red-400" role="alert">{error}</p> : null}
@@ -132,11 +133,11 @@ function CompleteModal({ target, onClose }: { target: MaintenanceDto | null; onC
       {target ? (
         <form className="grid sm:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); mut.mutate(); }}>
           <Field label="Type"><input className="input" value={form.maintenanceType} onChange={set('maintenanceType')} required /></Field>
-          <Field label="Performed date"><input className="input" type="date" value={form.performedDate} onChange={set('performedDate')} /></Field>
+          <Field label="Performed date"><DatePicker value={form.performedDate} onChange={(v) => setForm((f) => ({ ...f, performedDate: v }))} /></Field>
           <Field label="Cost"><input className="input" type="number" step="0.01" min="0" value={form.cost} onChange={set('cost')} /></Field>
           <Field label="Mileage"><input className="input" type="number" min="0" value={form.mileage} onChange={set('mileage')} /></Field>
           <Field label="Service provider"><input className="input" value={form.serviceProvider} onChange={set('serviceProvider')} /></Field>
-          <Field label="Next maintenance date"><input className="input" type="date" value={form.nextMaintenanceDate} onChange={set('nextMaintenanceDate')} /></Field>
+          <Field label="Next maintenance date"><DatePicker value={form.nextMaintenanceDate} onChange={(v) => setForm((f) => ({ ...f, nextMaintenanceDate: v }))} /></Field>
           <Field label="Next mileage"><input className="input" type="number" min="0" value={form.nextMaintenanceMileage} onChange={set('nextMaintenanceMileage')} /></Field>
           <Field label="Description"><input className="input" value={form.description} onChange={set('description')} /></Field>
           {error ? <p className="sm:col-span-2 text-sm text-red-600 dark:text-red-400" role="alert">{error}</p> : null}

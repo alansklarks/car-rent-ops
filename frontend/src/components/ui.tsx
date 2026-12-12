@@ -76,11 +76,14 @@ export function Modal({ open, title, onClose, children, wide }: {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    // On `window`, not `document`: the DatePicker calendar listens on
+    // `document` and stopPropagation()s Escape, so Escape closes only the
+    // calendar while it is open instead of the whole dialog (as in hotel-ops).
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey);
     const prev = document.activeElement as HTMLElement | null;
     const t = setTimeout(() => { const el = ref.current && ref.current.querySelector<HTMLElement>('input,select,textarea,button'); if (el) el.focus(); }, 30);
-    return () => { document.removeEventListener('keydown', onKey); clearTimeout(t); if (prev && prev.focus) prev.focus(); };
+    return () => { window.removeEventListener('keydown', onKey); clearTimeout(t); if (prev && prev.focus) prev.focus(); };
   }, [open, onClose]);
   if (!open) return null;
   return (

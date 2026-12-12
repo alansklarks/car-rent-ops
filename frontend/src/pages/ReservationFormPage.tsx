@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
 import { useToast } from '../store/AppStore';
 import { EmptyState, ErrorState, Field, PageHeader, Spinner, errorMessage } from '../components/ui';
+import { DateTimePicker } from '../components/DatePicker';
 import type { CustomerDto, PricingBreakdown, ReservationDto, ServiceDto, VehicleDto } from '../types/api';
 import { fmtDateTime, fmtMoney, fromDateTimeInputValue, humanize, numOrNull, toDateTimeInputValue } from '../utils/format';
 
@@ -164,8 +165,8 @@ export default function ReservationFormPage() {
               ))}
             </select>
           </Field>
-          <Field label="Pickup date & time *"><input className="input" type="datetime-local" value={pickupAt} onChange={(e) => setPickupAt(e.target.value)} required /></Field>
-          <Field label="Return date & time *"><input className="input" type="datetime-local" value={returnAt} onChange={(e) => setReturnAt(e.target.value)} required /></Field>
+          <Field label="Pickup date & time *"><DateTimePicker value={pickupAt} onChange={setPickupAt} /></Field>
+          <Field label="Return date & time *"><DateTimePicker value={returnAt} min={pickupAt ? pickupAt.slice(0, 10) : undefined} onChange={setReturnAt} /></Field>
           <Field label="Pickup location"><input className="input" value={pickupLocation} onChange={(e) => setPickupLocation(e.target.value)} /></Field>
           <Field label="Return location"><input className="input" value={returnLocation} onChange={(e) => setReturnLocation(e.target.value)} /></Field>
           <Field label="Discount amount"><input className="input" type="number" step="0.01" min="0" value={discountAmount} onChange={(e) => setDiscountAmount(e.target.value)} /></Field>

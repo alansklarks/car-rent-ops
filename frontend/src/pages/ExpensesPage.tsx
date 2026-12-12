@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../services/api';
 import { useAuth, useToast, hasRole } from '../store/AppStore';
 import { ConfirmDialog, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, Spinner, errorMessage, usePagination } from '../components/ui';
+import { DateTimePicker } from '../components/DatePicker';
 import type { ExpenseDto, VehicleDto } from '../types/api';
 import { EXPENSE_CATEGORIES } from '../types/api';
 import { fmtDateTime, fmtMoney, humanize, numOrNull } from '../utils/format';
@@ -56,7 +57,7 @@ function ExpenseModal({ open, initial, onClose }: { open: boolean; initial: Expe
           <datalist id="expense-categories">{EXPENSE_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
         </Field>
         <Field label="Amount *"><input className="input" type="number" step="0.01" min="0.01" value={form.amount} onChange={set('amount')} required /></Field>
-        <Field label="Date/time" hint="Blank = now."><input className="input" type="datetime-local" value={form.incurredAt} onChange={set('incurredAt')} /></Field>
+        <Field label="Date/time" hint="Blank = now."><DateTimePicker value={form.incurredAt} onChange={(v) => setForm((f) => ({ ...f, incurredAt: v }))} /></Field>
         <Field label="Vehicle (optional)">
           <select className="select" value={form.vehicleId} onChange={set('vehicleId')}>
             <option value="">No vehicle</option>

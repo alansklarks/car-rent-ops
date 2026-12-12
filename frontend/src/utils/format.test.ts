@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysFromNow, fmtMoney, fromDateTimeInputValue, humanize, numOrNull, toDateTimeInputValue } from './format';
+import { addDaysISO, daysFromNow, fmtDateShort, fmtMoney, fromDateTimeInputValue, humanize, numOrNull, parseISODate, toDateTimeInputValue, toISODate, todayISO } from './format';
 
 describe('format utils', () => {
   it('formats money with currency and two decimals', () => {
@@ -23,6 +23,21 @@ describe('format utils', () => {
     const d = daysFromNow(in30);
     expect(d === null || Math.abs(d - 30) <= 1).toBe(true);
     expect(daysFromNow(null)).toBeNull();
+  });
+
+  it('parses ISO dates without UTC-midnight shifts', () => {
+    const d = parseISODate('2026-12-12');
+    expect(d?.getFullYear()).toBe(2026);
+    expect(d?.getMonth()).toBe(11);
+    expect(d?.getDate()).toBe(12);
+    expect(parseISODate('2026-02-30')).toBeNull();
+    expect(parseISODate('')).toBeNull();
+    expect(parseISODate(null)).toBeNull();
+    expect(toISODate(parseISODate('2026-01-05') as Date)).toBe('2026-01-05');
+    expect(todayISO()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(addDaysISO('2026-01-31', 1)).toBe('2026-02-01');
+    expect(addDaysISO('2026-12-31', 1)).toBe('2027-01-01');
+    expect(fmtDateShort('2026-12-12')).toBe('12 Dec 2026');
   });
 
   it('parses optional numbers', () => {

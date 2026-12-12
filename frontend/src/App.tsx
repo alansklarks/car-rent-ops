@@ -26,7 +26,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-// Alt+1..9 quick navigation (documented in the sidebar footer).
+// Alt+1..9 quick navigation.
 const SHORTCUTS: Record<string, string> = {
   '1': '/dashboard', '2': '/vehicles', '3': '/customers', '4': '/reservations',
   '5': '/rentals', '6': '/calendar', '7': '/payments', '8': '/reports', '9': '/settings',
