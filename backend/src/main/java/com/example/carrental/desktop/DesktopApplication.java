@@ -1,5 +1,6 @@
 package com.example.carrental.desktop;
 import com.example.carrental.CarRentalApplication;
+import com.example.carrental.backup.BackupService;
 import com.example.carrental.config.AppPaths;
 import com.example.carrental.service.SettingsService;
 import javafx.application.Application;
@@ -21,9 +22,11 @@ public class DesktopApplication extends Application {
     private int port;
     private ApplicationLifecycleManager lifecycle;
     private SystemTrayManager tray;
+    private SettingsWindow settingsWindow;
     private MainWindow mainWindow;
     private WebViewManager webViewManager;
     private boolean explicitExit=false;
+    private volatile String serverStatus="Starting…";
 
     @Override
     public void start(Stage primaryStage){
@@ -33,10 +36,11 @@ public class DesktopApplication extends Application {
             showSingleInstanceMessage(primaryStage);
             return;
         }
-        // Precedence: -Dcarrental.port > CARRENTAL_SERVER_PORT > CARRENTAL_PORT (default 18080).
+        // Precedence: -Dcarrental.port > CARRENTAL_SERVER_PORT > CARRENTAL_PORT
+        // > tray Settings window preference (DesktopSettings) > 18080.
         String portProp=System.getProperty("carrental.port",
             System.getenv("CARRENTAL_SERVER_PORT") != null ? System.getenv("CARRENTAL_SERVER_PORT") : System.getenv("CARRENTAL_PORT"));
-        int preferred=portProp==null?18080:Integer.parseInt(portProp);
+        int preferred=portProp==null?DesktopSettings.serverPort():Integer.parseInt(portProp);
         port=AppPaths.findFreePort(preferred);
         System.setProperty("server.port", String.valueOf(port));
         System.setProperty("server.address","127.0.0.1");
@@ -44,9 +48,18 @@ public class DesktopApplication extends Application {
         boolean debug=Boolean.getBoolean("carrental.debug") || "true".equalsIgnoreCase(System.getenv("CARRENTAL_DEBUG"));
         webViewManager=new WebViewManager(port,debug);
         mainWindow=new MainWindow(primaryStage,webViewManager);
-        primaryStage.show();
+        // Restore saved window geometry (hotel-ops parity; defaults match MainWindow).
+        primaryStage.setWidth(DesktopSettings.windowWidth());
+        primaryStage.setHeight(DesktopSettings.windowHeight());
+        if(DesktopSettings.windowX()>=0) primaryStage.setX(DesktopSettings.windowX());
+        if(DesktopSettings.windowY()>=0) primaryStage.setY(DesktopSettings.windowY());
+        settingsWindow=new SettingsWindow(
+            ()->springContext==null?null:springContext.getBean(BackupService.class),
+            ()->springContext==null?null:springContext.getBean(SettingsService.class),
+            paths);
 
         primaryStage.setOnCloseRequest(e->{
+            persistWindow();
             if(!explicitExit && tray!=null && tray.isAvailable() && minimizeToTrayEnabled()){
                 e.consume();
                 primaryStage.hide();
@@ -64,16 +77,24 @@ public class DesktopApplication extends Application {
         // only afterwards leaves GraphicsEnvironment permanently headless
         // and the AWT tray can never appear. startSpring() also calls
         // setHeadless(false) as a second line of defence.
+        boolean trayOk=false;
         if(trayEnabled()){
             tray=new SystemTrayManager(
                 ()->Platform.runLater(()->{ primaryStage.show(); primaryStage.toFront(); }),
                 ()->Platform.runLater(()->{ explicitExit=true; Platform.exit(); }),
-                route->Platform.runLater(()->{ primaryStage.show(); webViewManager.navigateToRoute(route); })
+                route->Platform.runLater(()->{ primaryStage.show(); webViewManager.navigateToRoute(route); }),
+                ()->Platform.runLater(()->settingsWindow.show()),
+                ()->serverStatus
             );
-            boolean trayOk=tray.init();
+            trayOk=tray.init();
             if(!trayOk) log.info("Tray unavailable; using window controls as fallback");
         } else {
             log.info("System tray disabled (carrental.tray-enabled=false); using window controls");
+        }
+        if(!DesktopSettings.startMinimized() || !trayOk){
+            primaryStage.show();
+        } else {
+            log.info("Starting minimized to tray");
         }
 
         lifecycle.executor().submit(()->{
@@ -81,6 +102,8 @@ public class DesktopApplication extends Application {
                 Platform.runLater(()->mainWindow.setStatus("Starting backend on 127.0.0.1:"+port+" …"));
                 springContext=CarRentalApplication.startSpring(port);
                 waitUntilReady(Duration.ofSeconds(60));
+                serverStatus="Running";
+                if(tray!=null) tray.refreshStatus("Running");
                 Platform.runLater(()->{
                     mainWindow.showWebView();
                     webViewManager.load("http://127.0.0.1:"+port+"/");
@@ -99,8 +122,22 @@ public class DesktopApplication extends Application {
         return !"false".equalsIgnoreCase(v.trim());
     }
     private boolean minimizeToTrayEnabled(){
-        try{ return springContext!=null && springContext.getBean(SettingsService.class).getBoolean("minimize_to_tray",true); }
-        catch(Exception e){ return true; }
+        // DB setting is primary (web Settings page + native tray Settings
+        // window both write it); prefs mirror covers the pre-backend case.
+        try{ if(springContext!=null) return springContext.getBean(SettingsService.class).getBoolean("minimize_to_tray",true); }
+        catch(Exception ignored){}
+        return DesktopSettings.minimizeToTray();
+    }
+    private void persistWindow(){
+        try{
+            if(mainWindow==null) return;
+            Stage s=mainWindow.stage();
+            double w=s.getWidth(), h=s.getHeight();
+            if(!Double.isFinite(w) || !Double.isFinite(h) || w<=0 || h<=0) return;
+            double x=Double.isFinite(s.getX()) ? s.getX() : -1;
+            double y=Double.isFinite(s.getY()) ? s.getY() : -1;
+            DesktopSettings.saveWindow(x, y, w, h);
+        }catch(Exception ignored){}
     }
     private void confirmExit(Stage stage){
         Alert alert=new Alert(Alert.AlertType.CONFIRMATION);
@@ -134,6 +171,7 @@ public class DesktopApplication extends Application {
 
     @Override public void stop(){
         log.info("Desktop stop: shutting down Spring Boot");
+        persistWindow();
         try{ if(tray!=null) tray.remove(); }catch(Exception ignored){}
         try{ if(springContext!=null) springContext.close(); }catch(Exception ignored){}
         try{ if(lifecycle!=null) lifecycle.beginShutdown(); }catch(Exception ignored){}

@@ -29,7 +29,8 @@ public class MainWindow {
         webViewManager.container().setVisible(true);
         stage.getScene().getRoot().lookupAll(".progress-indicator").forEach(n->n.setVisible(false));
         statusLabel.setVisible(false); progress.setVisible(false);
-        stage.show();
+        // Do not stage.show() here: initial visibility is decided in
+        // DesktopApplication.start() (start-minimized starts hidden in tray).
     }
     public void showError(String message){
         statusLabel.setText(message);

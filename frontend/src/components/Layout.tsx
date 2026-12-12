@@ -202,23 +202,25 @@ export default function Layout() {
         <header className="flex items-center gap-2 px-3 sm:px-4 py-2.5 border-b border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-700 sticky top-0 z-30">
           <button className="btn-ghost btn-sm md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open navigation">☰</button>
           <GlobalSearch />
-          <NotificationBell />
-          <button className="btn-ghost btn-sm" onClick={toggle} aria-label="Toggle theme" title="Toggle light/dark theme">
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
-          <div ref={menuRef} className="relative">
-            <button className="btn-secondary btn-sm" onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen}>
-              {user?.displayName || user?.username || 'User'} ▾
+          <div className="ml-auto flex items-center gap-2">
+            <NotificationBell />
+            <button className="btn-ghost btn-sm" onClick={toggle} aria-label="Toggle theme" title="Toggle light/dark theme">
+              {theme === 'dark' ? '☀' : '☾'}
             </button>
-            {menuOpen ? (
-              <div className="absolute right-0 z-40 mt-1 w-56 card shadow-lg p-2" role="menu">
-                <p className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400">
-                  {user?.username} · {user?.role.replace(/_/g, ' ')}
-                </p>
-                <button className="block w-full text-left rounded px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => { setMenuOpen(false); navigate('/settings'); }}>Settings &amp; password</button>
-                <button className="block w-full text-left rounded px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => { setMenuOpen(false); logout(); navigate('/login'); }}>Sign out</button>
-              </div>
-            ) : null}
+            <div ref={menuRef} className="relative">
+              <button className="btn-secondary btn-sm" onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen}>
+                {user?.displayName || user?.username || 'User'} ▾
+              </button>
+              {menuOpen ? (
+                <div className="absolute right-0 z-40 mt-1 w-56 card shadow-lg p-2" role="menu">
+                  <p className="px-2 py-1 text-xs text-slate-500 dark:text-slate-400">
+                    {user?.username} · {user?.role.replace(/_/g, ' ')}
+                  </p>
+                  <button className="block w-full text-left rounded px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => { setMenuOpen(false); navigate('/settings'); }}>Settings &amp; password</button>
+                  <button className="block w-full text-left rounded px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => { setMenuOpen(false); logout(); navigate('/login'); }}>Sign out</button>
+                </div>
+              ) : null}
+            </div>
           </div>
         </header>
         <main className="flex-1 p-3 sm:p-4 lg:p-6 overflow-y-auto">

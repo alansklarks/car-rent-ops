@@ -93,7 +93,15 @@ Key rules enforced **by the backend**:
   cleanly (scheduled tasks stop, database closes, lock released).
 - Tray menu: Open Application, Dashboard, New Reservation, New Rental,
   Available Vehicles, Active Rentals, Notifications, Backup Database,
-  Settings, About, Exit Application.
+  a live **Server Status** item, **Settings** (opens a native desktop
+  Settings window, independent of the web UI — works even if the embedded
+  server/WebView fails), a **Start at System Startup** checkbox, About,
+  Exit Application. The native Settings window (mirroring hotel-ops)
+  provides: server port (restart required), database location, theme,
+  database status/last backup, minimize-to-tray, start-minimized,
+  desktop notifications, autostart, manual backup now, and open
+  logs/backup directories. Window size/position are remembered across
+  launches.
 - While minimized, the backend keeps running: scheduled daily checks
   (reservations starting today/tomorrow, upcoming/overdue returns,
   insurance/registration/inspection and maintenance expiries, driving

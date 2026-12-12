@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
+import java.awt.CheckboxMenuItem;
 import java.awt.GraphicsEnvironment;
 import java.awt.Image;
 import java.awt.MenuItem;
@@ -17,7 +18,9 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * System tray with two backends:
@@ -45,24 +48,61 @@ public class SystemTrayManager {
     private static final int SNI_ICON_SIZE = 48;
     private static final int AWT_ICON_SIZE = 32;
 
-    /** One tray-menu entry; a {@code null} label is a separator. */
-    record TrayMenuEntry(String label, Runnable action) { }
+    /**
+     * One tray-menu entry, mirroring hotel-ops' tray menu shape: normal
+     * items, separators, disabled title/status items (status label is
+     * dynamic), and a checkbox item (autostart) whose state is read live.
+     */
+    record TrayMenuEntry(String label, Runnable action, boolean enabled,
+                         BooleanSupplier checked, Consumer<Boolean> toggleAction,
+                         Supplier<String> dynamicLabel, boolean statusItem, boolean separator) {
+
+        static TrayMenuEntry item(String label, Runnable action) {
+            return new TrayMenuEntry(label, action, true, null, null, null, false, false);
+        }
+
+        static TrayMenuEntry separatorItem() {
+            return new TrayMenuEntry(null, null, false, null, null, null, false, true);
+        }
+
+        static TrayMenuEntry disabled(String label) {
+            return new TrayMenuEntry(label, null, false, null, null, null, false, false);
+        }
+
+        static TrayMenuEntry statusItem(Supplier<String> dynamicLabel) {
+            return new TrayMenuEntry(null, null, false, null, null, dynamicLabel, true, false);
+        }
+
+        static TrayMenuEntry checkbox(String label, BooleanSupplier checked, Consumer<Boolean> toggleAction) {
+            return new TrayMenuEntry(label, null, true, checked, toggleAction, null, false, false);
+        }
+
+        String effectiveLabel() {
+            return dynamicLabel != null ? dynamicLabel.get() : label;
+        }
+    }
 
     private enum Backend { NONE, STATUS_NOTIFIER, AWT }
 
     private volatile boolean available;
     private volatile Backend backend = Backend.NONE;
     private TrayIcon trayIcon;
+    private volatile MenuItem awtStatusItem;
     private StatusNotifierTray statusNotifierTray;
 
     private final Runnable onOpen;
     private final Runnable onExit;
     private final Consumer<String> onNavigate; // route path e.g. /vehicles
+    private final Runnable onOpenSettings;
+    private final Supplier<String> statusSupplier;
 
-    public SystemTrayManager(Runnable onOpen, Runnable onExit, Consumer<String> onNavigate) {
+    public SystemTrayManager(Runnable onOpen, Runnable onExit, Consumer<String> onNavigate,
+                             Runnable onOpenSettings, Supplier<String> statusSupplier) {
         this.onOpen = onOpen;
         this.onExit = onExit;
         this.onNavigate = onNavigate;
+        this.onOpenSettings = onOpenSettings;
+        this.statusSupplier = statusSupplier;
     }
 
     public synchronized boolean init() {
@@ -93,7 +133,7 @@ public class SystemTrayManager {
     private boolean initStatusNotifier() {
         try {
             statusNotifierTray = new StatusNotifierTray(
-                    onOpen, menuEntries(onOpen, onExit, onNavigate), loadSniIconPixmap());
+                    onOpen, menuEntries(onOpen, onExit, onNavigate, onOpenSettings, statusSupplier), loadSniIconPixmap());
             if (statusNotifierTray.start()) return true;
             statusNotifierTray = null;
             return false;
@@ -116,12 +156,24 @@ public class SystemTrayManager {
         // TrayIcon creation/add must happen on the AWT event dispatch thread.
         SwingUtilities.invokeAndWait(() -> {
             PopupMenu menu = new PopupMenu();
-            for (TrayMenuEntry entry : menuEntries(onOpen, onExit, onNavigate)) {
-                if (entry.label() == null) {
+            for (TrayMenuEntry entry : menuEntries(onOpen, onExit, onNavigate, onOpenSettings, statusSupplier)) {
+                if (entry.separator()) {
                     menu.addSeparator();
+                } else if (entry.statusItem()) {
+                    MenuItem item = new MenuItem(entry.effectiveLabel());
+                    item.setEnabled(false);
+                    awtStatusItem = item;
+                    menu.add(item);
+                } else if (entry.checked() != null) {
+                    CheckboxMenuItem item = new CheckboxMenuItem(entry.label(), entry.checked().getAsBoolean());
+                    item.addItemListener(e -> {
+                        if (entry.toggleAction() != null) entry.toggleAction().accept(item.getState());
+                    });
+                    menu.add(item);
                 } else {
-                    MenuItem item = new MenuItem(entry.label());
-                    item.addActionListener(e -> entry.action().run());
+                    MenuItem item = new MenuItem(entry.effectiveLabel());
+                    if (!entry.enabled()) item.setEnabled(false);
+                    if (entry.action() != null) item.addActionListener(e -> entry.action().run());
                     menu.add(item);
                 }
             }
@@ -148,7 +200,22 @@ public class SystemTrayManager {
         return available;
     }
 
+    /** Updates the disabled "Server Status: …" tray item (hotel-ops parity). */
+    public void refreshStatus(String status) {
+        MenuItem item = awtStatusItem;
+        if (item != null) {
+            try {
+                item.setLabel("Server Status: " + status);
+            } catch (Throwable ignored) {
+                // menu may be tearing down
+            }
+        }
+        // StatusNotifier backend re-reads the status supplier on every
+        // GetLayout, so no action is needed there.
+    }
+
     public void displayMessage(String title, String message) {
+        if (!DesktopSettings.notificationsEnabled()) return;
         try {
             if (backend == Backend.STATUS_NOTIFIER && statusNotifierTray != null && statusNotifierTray.isStarted()) {
                 statusNotifierTray.displayMessage(title, message);
@@ -167,6 +234,7 @@ public class SystemTrayManager {
     }
 
     private void cleanup() {
+        awtStatusItem = null;
         try {
             if (statusNotifierTray != null) statusNotifierTray.close();
         } catch (Throwable ignored) {
@@ -183,20 +251,29 @@ public class SystemTrayManager {
         }
     }
 
-    static List<TrayMenuEntry> menuEntries(Runnable onOpen, Runnable onExit, Consumer<String> onNavigate) {
+    static List<TrayMenuEntry> menuEntries(Runnable onOpen, Runnable onExit, Consumer<String> onNavigate,
+                                           Runnable onOpenSettings, Supplier<String> statusSupplier) {
         List<TrayMenuEntry> entries = new ArrayList<>();
-        entries.add(new TrayMenuEntry("Open Application", onOpen));
-        entries.add(new TrayMenuEntry("Dashboard", () -> onNavigate.accept("/dashboard")));
-        entries.add(new TrayMenuEntry("New Reservation", () -> onNavigate.accept("/reservations/new")));
-        entries.add(new TrayMenuEntry("New Rental", () -> onNavigate.accept("/rentals/new")));
-        entries.add(new TrayMenuEntry("Available Vehicles", () -> onNavigate.accept("/vehicles?status=AVAILABLE")));
-        entries.add(new TrayMenuEntry("Active Rentals", () -> onNavigate.accept("/rentals?status=ACTIVE")));
-        entries.add(new TrayMenuEntry("Notifications", () -> onNavigate.accept("/notifications")));
-        entries.add(new TrayMenuEntry("Backup Database", () -> onNavigate.accept("/settings#backup")));
-        entries.add(new TrayMenuEntry("Settings", () -> onNavigate.accept("/settings")));
-        entries.add(new TrayMenuEntry("About", () -> onNavigate.accept("/settings#about")));
-        entries.add(new TrayMenuEntry(null, null)); // separator
-        entries.add(new TrayMenuEntry("Exit Application", onExit));
+        entries.add(TrayMenuEntry.disabled("Car Rental Desktop"));
+        entries.add(TrayMenuEntry.separatorItem());
+        entries.add(TrayMenuEntry.item("Open Application", onOpen));
+        entries.add(TrayMenuEntry.item("Dashboard", () -> onNavigate.accept("/dashboard")));
+        entries.add(TrayMenuEntry.item("New Reservation", () -> onNavigate.accept("/reservations/new")));
+        entries.add(TrayMenuEntry.item("New Rental", () -> onNavigate.accept("/rentals/new")));
+        entries.add(TrayMenuEntry.item("Available Vehicles", () -> onNavigate.accept("/vehicles?status=AVAILABLE")));
+        entries.add(TrayMenuEntry.item("Active Rentals", () -> onNavigate.accept("/rentals?status=ACTIVE")));
+        entries.add(TrayMenuEntry.item("Notifications", () -> onNavigate.accept("/notifications")));
+        entries.add(TrayMenuEntry.item("Backup Database", () -> onNavigate.accept("/settings#backup")));
+        entries.add(TrayMenuEntry.separatorItem());
+        entries.add(TrayMenuEntry.statusItem(() -> "Server Status: "
+                + (statusSupplier == null ? "Starting…" : statusSupplier.get())));
+        entries.add(TrayMenuEntry.separatorItem());
+        entries.add(TrayMenuEntry.item("Settings", onOpenSettings));
+        entries.add(TrayMenuEntry.item("About", () -> onNavigate.accept("/settings#about")));
+        entries.add(TrayMenuEntry.checkbox("Start at System Startup",
+                AutostartManager::isEnabled, AutostartManager::setEnabled));
+        entries.add(TrayMenuEntry.separatorItem());
+        entries.add(TrayMenuEntry.item("Exit Application", onExit));
         return entries;
     }
 

@@ -464,7 +464,15 @@ public final class StatusNotifierTray {
         public void Event(UInt32 id, String eventId, Variant<?> data, UInt32 timestamp) {
             if (id == null || !"clicked".equals(eventId)) return;
             SystemTrayManager.TrayMenuEntry entry = entriesById.get(id.intValue());
-            if (entry != null && entry.action() != null) {
+            if (entry == null) return;
+            if (entry.checked() != null && entry.toggleAction() != null) {
+                boolean newState = !entry.checked().getAsBoolean();
+                try {
+                    entry.toggleAction().accept(newState);
+                } catch (Throwable t) {
+                    log.warn("Tray toggle action failed: {}", t.getMessage());
+                }
+            } else if (entry.action() != null) {
                 runQuietly(entry.action());
             }
         }
@@ -498,12 +506,17 @@ public final class StatusNotifierTray {
 
         private Map<String, Variant<?>> entryProperties(SystemTrayManager.TrayMenuEntry entry) {
             Map<String, Variant<?>> props = new HashMap<>();
-            if (entry.label() == null) {
+            if (entry.separator()) {
                 props.put("type", new Variant<>("separator"));
             } else {
-                props.put("label", new Variant<>(entry.label()));
+                props.put("label", new Variant<>(entry.effectiveLabel()));
                 props.put("visible", new Variant<>(true));
-                props.put("enabled", new Variant<>(true));
+                props.put("enabled", new Variant<>(entry.enabled()));
+                if (entry.checked() != null) {
+                    // libdbusmenu checkbox item (hotel-ops uses the AWT equivalent).
+                    props.put("toggle-type", new Variant<>("checkbox"));
+                    props.put("toggle-state", new Variant<>(entry.checked().getAsBoolean() ? 1 : 0));
+                }
             }
             return props;
         }
