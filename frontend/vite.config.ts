@@ -6,12 +6,13 @@ import react from '@vitejs/plugin-react';
 // backend/src/main/resources/static and served by Spring Boot (see scripts/build-frontend.sh).
 export default defineConfig({
   plugins: [react()],
-  // Dev: `npm run dev` serves on 5173 and proxies API calls to the backend on 18080.
   server: {
+    host: '127.0.0.1',
     port: 5173,
     proxy: {
+      // Backend (server-only mode) default dev port; see README.
       '/api': {
-        target: process.env.VITE_BACKEND_URL || 'http://127.0.0.1:18080',
+        target: process.env.VITE_BACKEND_URL || 'http://127.0.0.1:18081',
         changeOrigin: true,
       },
     },

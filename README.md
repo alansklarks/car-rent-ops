@@ -1,163 +1,185 @@
 # Car Rental Desktop
 
-A standalone, fully offline desktop application for managing a car rental
-business: **one Java process** containing a JavaFX window (WebView), an
-embedded Spring Boot backend, and a SQLite database. The React/TypeScript
-UI runs inside the JavaFX WebView and talks to the backend over
-`http://127.0.0.1` only.
+A standalone desktop car rental management system: **Java 21 + Spring Boot**
+backend (business logic, REST API, SQLite), **React + TypeScript** frontend
+rendered in a **JavaFX WebView**, and a native **system-tray** interface —
+no separately installed web server, Java runtime or browser required, and
+it works completely offline. One Java process: JavaFX window + embedded
+backend + database, with the UI served by the backend over `127.0.0.1` only.
 
-## Features
-
-- Dashboard: fleet counts, today’s reservations/returns, overdue rentals,
-  monthly revenue/expenses/profit, outstanding payments, notifications,
-  recent activity, and SVG charts (revenue, expenses, category mix,
-  utilization).
-- Vehicles: full CRUD, pricing (daily/weekly/monthly), status workflow,
-  photos and documents (registration/insurance/inspection) with expiry
-  tracking, rental/maintenance/revenue history.
-- Customers: profiles, driving-license tracking, identity/license document
-  uploads, full history (reservations, rentals, payments, damages, balances).
-- Reservations: backend price quotes (cheapest week/month decomposition,
-  weekend surcharge, discounts, tax, deposit, additional services),
-  double-booking prevention, calendar (day/week/month), status workflow.
-- Rentals: start from a reservation or walk-in, license/availability
-  verification, handover mileage/fuel/condition/photos, extensions,
-  inspections, and completion with late/mileage/fuel/damage charges,
-  deposit application, and PDF invoice/rental agreement.
-- Payments, deposits, refunds, receipts (PDF); expenses; maintenance
-  records + services catalog; reports with CSV/XLSX export.
-- Multi-user accounts with roles (Administrator, Manager, Employee,
-  Accountant), bcrypt passwords, signed session tokens (12 h), audit log.
-- System tray (open, shortcuts to new reservation/rental, backup, exit),
-  minimize-to-tray, single-instance lock, scheduled daily checks
-  (returns, overdue, document/maintenance expiries) and automatic backups.
-- Database backup/restore with integrity checks and safety backups.
+See `docs/installation-and-recovery.md` for installation, upgrade and
+recovery details, and `packaging/README.md` for the jpackage notes.
 
 ## Quick start
 
-### Prerequisites
-
-- JDK 21+ (`java -version`), Maven 3.9+, Node 18+ (for building only —
-  end users of the packaged app need none of these).
-
-### Build and run (production jar)
+### Desktop application (recommended)
 
 ```bash
-scripts/build-frontend.sh   # React build -> backend static resources
-scripts/build-backend.sh    # Maven package (runs tests) -> fat jar
-java -jar backend/target/car-rental-desktop.jar
+bash scripts/package-app.sh app-image   # Linux; use deb/dmg/exe/msi on the target OS
+./dist-app/CarRental/bin/CarRental      # Windows: dist-app\CarRental\CarRental.exe
 ```
 
-The JavaFX window opens automatically. First launch creates the data
-directory, initializes the SQLite schema (Flyway), seeds additional
-services, and creates the default administrator:
+On first run the app creates the OS data directory (see below), initializes
+the SQLite schema (Flyway), seeds default settings and the
+additional-services catalog, and creates the default administrator:
 
-- username `admin`, password `admin123` — unless you set
-  `CARRENTAL_ADMIN_PASSWORD` before first launch. **Change it in
-  Settings → Your password immediately after signing in.**
+| Username | Password | Role |
+|---|---|---|
+| `admin` | `admin123` | Administrator |
 
-### Headless / server mode (no window)
+Set `CARRENTAL_ADMIN_PASSWORD` before first launch for a custom initial
+password. Change the password after first login (Settings → Your password).
+Only a single instance runs at a time (single-instance lock), so a second
+launch just points you to the running one.
+
+### Developer / server mode
 
 ```bash
-java -jar backend/target/car-rental-desktop.jar --server --server.port=18080
-# then open http://127.0.0.1:18080 in a browser
+bash scripts/build-frontend.sh        # npm build -> backend static assets
+bash scripts/build-backend.sh         # Maven wrapper, no system Maven needed
+CARRENTAL_SERVER_PORT=18081 CARRENTAL_DATA_DIR=/tmp/car-dev \
+  java -jar backend/target/car-rental-desktop.jar --server-only
+# API + UI at http://127.0.0.1:18081 (desktop mode defaults to port 18080,
+# overridable via CARRENTAL_SERVER_PORT / -Dcarrental.port)
 ```
 
-### Development mode
+Frontend-only development with hot reload:
 
 ```bash
-scripts/run-dev.sh   # backend on 127.0.0.1:18080 + Vite dev server on :5173 (API proxied)
+# terminal 1: backend in server mode on port 18081 with a scratch data dir
+CARRENTAL_SERVER_PORT=18081 CARRENTAL_DATA_DIR=/tmp/car-dev \
+  java -jar backend/target/car-rental-desktop.jar --server-only
+# terminal 2:
+cd frontend && npm install && npm run dev   # http://127.0.0.1:5173 (proxies /api)
+
+# or both at once:
+bash scripts/run-dev.sh
 ```
 
-### Native installer / app image
+Requirements: JDK 21+ (Maven wrapper included), Node.js 18+.
 
-See [`packaging/README.md`](packaging/README.md). Short version:
+## Daily workflow
 
-```bash
-scripts/package-application.sh            # app-image (no extra tooling)
-scripts/package-application.sh deb        # Linux .deb (needs dpkg-deb)
-```
+Vehicle setup → Customer registration (driving license on file) → Reservation
+(backend price quote) → Calendar check → Rental start / handover (mileage,
+fuel, condition, photos) → Active rental (extensions, extra payments,
+inspections) → Return & completion (final charges, deposit applied) →
+Invoice generated → Vehicle available again. Maintenance, when recorded,
+creates a matching expense automatically.
 
-## Configuration
+Key rules enforced **by the backend**:
 
-| Variable / property | Meaning |
-|---|---|
-| `CARRENTAL_DATA_DIR` / `-Dcarrental.data-dir` | Application data directory (default: per-user OS dir, below) |
-| `CARRENTAL_DB_PATH` / `-Dcarrental.db-path` | Explicit SQLite file path |
-| `CARRENTAL_PORT` / `-Dcarrental.port` | Backend port (default: preferred 18080, else a free port) |
-| `CARRENTAL_ADMIN_PASSWORD` / `-Dcarrental.admin-password` | Initial admin password (first launch only) |
-| `CARRENTAL_HEADLESS=true` | Run without the JavaFX window |
-| `CARRENTAL_DEBUG=true` | WebView debugging aids (development only) |
+- A vehicle cannot have overlapping pending/confirmed reservations or active
+  rentals — double-booking is rejected.
+- All prices are calculated server-side (`BigDecimal`): cheapest
+  week/month decomposition of the rental period, weekend surcharge,
+  discounts, tax, additional services and deposit. Reservation price
+  snapshots are kept when a reservation becomes a rental, so later
+  vehicle-price changes don't rewrite history. The UI never trusts
+  client-sent totals.
+- Starting a rental requires a customer with a valid (unexpired) driving
+  license and a vehicle that is not archived, out of service or under
+  maintenance.
+- Completing a rental calculates late-return, excess-mileage, fuel and
+  damage charges, applies the deposit (capped at the held amount), records
+  the outstanding balance and generates the invoice.
+- Vehicle/customer deletion is archive-only; rental and payment history is
+  always preserved.
 
-Business settings (name, currency, tax/deposit/late-fee defaults, invoice
-prefix, backup retention, tray behavior, theme) live in
-**Settings** in the UI and are stored in the database.
+## Desktop behaviour
+
+- Closing the main window minimizes to the **system tray** (configurable
+  in Settings); **Exit Application** from the tray quits the backend
+  cleanly (scheduled tasks stop, database closes, lock released).
+- Tray menu: Open Application, Dashboard, New Reservation, New Rental,
+  Available Vehicles, Active Rentals, Notifications, Backup Database,
+  Settings, About, Exit Application.
+- While minimized, the backend keeps running: scheduled daily checks
+  (reservations starting today/tomorrow, upcoming/overdue returns,
+  insurance/registration/inspection and maintenance expiries, driving
+  license expiries) and automatic backups keep working, and alerts appear
+  as desktop notifications and in the in-app notification center.
+- The **Settings** page configures the business profile, currency, pricing
+  defaults (tax, deposit %, late fee, mileage/fuel rates), invoice prefix,
+  theme, minimize-to-tray and backup retention; it also runs integrity
+  checks and backup/restore. If the tray is unavailable (headless Linux),
+  the app still runs normally and window controls remain available.
 
 ## Data locations
 
-Data is stored **outside** the installation directory, so upgrades never
-lose business data:
+Data is stored **outside** the installation directory, so updates never
+overwrite the rental database:
 
-- Linux: `$XDG_DATA_HOME/car-rental-ops` or `~/.local/share/car-rental-ops`
-- macOS: `~/Library/Application Support/CarRental`
-- Windows: `%APPDATA%/CarRental`
+| OS | Directory |
+|---|---|
+| Linux | `~/.local/share/car-rental-ops/` (`database/car-rental.db`, `backups/`, `documents/`, `invoices/`, `logs/`, `config/`) |
+| Windows | `%APPDATA%/CarRental/` |
+| macOS | `~/Library/Application Support/CarRental/` |
 
-Layout: `database/car-rental.db`, `backups/`, `documents/`,
-`invoices/<year>/`, `logs/`, `config/` (instance lock + token secret).
+`CARRENTAL_DATA_DIR` (and `CARRENTAL_DB_PATH` for the database file itself)
+override these locations. Uninstalling the app leaves this directory in
+place; upgrades reuse it (Flyway migrates the schema forward).
 
-## Architecture
+## Backup & restore
 
-```
-JavaFX Stage ─ WebView ─ React SPA ──HTTP──▶ Spring Boot (same JVM, 127.0.0.1)
-                                                │ REST /api/**, JWT auth
-                                                ▼
-                                             SQLite (WAL, Flyway V1)
-Desktop: AWT SystemTray, single-instance lock, scheduled tasks, backups
-```
+- **Manual backup:** Settings → Backup & recovery → *Create backup now*, or
+  `POST /api/backup` (Administrator). Backups use SQLite `VACUUM INTO`
+  (consistent snapshot) into the `backups/` directory, pruned to the
+  configured retention count. Automatic daily backups run at 02:00 when
+  enabled, preceded by an integrity check (`PRAGMA quick_check`);
+  failures raise a notification.
+- **Restore:** choose a backup in Settings → Backup & recovery. The file
+  is validated, a **safety backup of the current database is created
+  first**, then the database is swapped and the UI tells you to restart
+  the application to reconnect to the restored database.
 
-- `backend/` — Spring Boot 3.5 / Java 21, Spring Data JPA + SQLite dialect,
-  Flyway, springdoc OpenAPI (`/api/docs`), OpenPDF invoices, POI Excel export.
-- `frontend/` — React 18 + TypeScript + Vite + Tailwind. The build targets
-  ES2015/Safari 15 and avoids modern CSS so it runs in the JavaFX WebView
-  WebKit engine. Charts are dependency-free SVG.
-- `scripts/` — frontend/backend builds, dev runner, jpackage packaging.
-- `packaging/` — icons and jpackage notes.
+## Reports & exports
 
-All money math (quotes, late/mileage/fuel fees, balances) is done by the
-backend (`PricingService`); the UI never trusts client-side totals.
+Dashboard (fleet counts by status, today's reservations/returns, overdue
+rentals, monthly revenue/expenses/estimated profit, outstanding payments,
+upcoming reservations, notifications, recent activity), Reports page
+(payments received, rental revenue, expenses, net profit, outstanding
+balances, rentals count, revenue by vehicle and by category, vehicle
+utilization, maintenance expenses) with **CSV and XLSX export**, and
+per-rental **invoice / rental agreement PDF** plus per-payment **receipt
+PDF** downloads.
 
-## Tests
+## Security
+
+- Server binds to `127.0.0.1` only (desktop or `--server-only`); CORS is
+  restricted to local origins, and WebView navigation is restricted to
+  the app's own origin (no unrestricted JavaScript-to-Java bridge).
+- Stateless HMAC bearer tokens (12 h sessions); passwords hashed with
+  BCrypt (cost 12). The token secret is generated once and stored in
+  the data directory's `config/` with owner-only permissions.
+- Roles: `ADMINISTRATOR`, `MANAGER`, `EMPLOYEE`, `ACCOUNTANT` enforced on
+  the backend (e.g. users/backup/settings-write = Administrator only,
+  reports = Administrator/Manager/Accountant, vehicle edits =
+  Administrator/Manager, front desk = Employee+).
+- Important actions are written to the audit log (shown on the dashboard
+  as recent activity). Uploaded documents are type/size-checked
+  (PDF/JPG/PNG/WebP, ≤ 10 MB) and stored under the data directory only.
+
+## Testing
 
 ```bash
-mvn -f backend/pom.xml test        # pricing unit tests + full business-workflow integration test
-npm --prefix frontend test         # Vitest (format utils, charts, badges)
-npm --prefix frontend run build    # typecheck + production build
+cd backend && ./mvnw test        # 14 tests: pricing math, login/audit, vehicle +
+                                 # customer CRUD, reservation pricing + double-booking,
+                                 # rental start/payment/completion charges, invoice,
+                                 # reports, backup + integrity
+cd frontend && npm test          # Vitest unit tests (formatting, charts, badges)
 ```
 
-## Backup & recovery
+## Project layout
 
-Use **Settings → Backup & recovery** (administrators): create a backup,
-check integrity (`PRAGMA quick_check`), or restore. Restores validate the
-file, take a safety backup first, and ask you to restart the app. Daily
-automatic backups (02:00) are on by default; failures create a
-notification. Details: [`docs/installation-and-recovery.md`](docs/installation-and-recovery.md).
+```
+backend/    Spring Boot + JavaFX desktop shell (fat jar, Flyway/SQLite)
+frontend/   React + TypeScript + Vite + Tailwind (WebView-safe build)
+scripts/    build-frontend.sh · build-backend.sh · package-app.sh (jpackage) · run-dev.sh
+docs/       installation-and-recovery.md
+packaging/  icons (png/ico/icns) · jpackage notes
+```
 
-## Troubleshooting
-
-- **“Another instance is already running”** — a second launch detected the
-  single-instance lock; use the running instance (check the tray).
-- **Port busy** — the app prefers 18080 and otherwise picks a free local
-  port automatically; set `CARRENTAL_PORT` to pin one.
-- **WebView shows a blank page** — the UI is served by the embedded
-  backend; reload from the window. In dev, make sure `scripts/run-dev.sh`
-  (or the backend) is running and Vite proxies `/api` to 18080.
-- **No tray icon (Linux)** — some desktop environments lack an app
-  indicator; the window close button then asks before exiting instead.
-- **Forgot the admin password** — stop the app, set
-  `CARRENTAL_ADMIN_PASSWORD` only works on first launch; instead restore
-  from a backup or re-create the data dir (last resort, loses data).
-  Administrators can reset other users’ passwords under **Users**.
-
-## License
-
-Internal/business use. See repository history for provenance.
+Remaining work: the Windows/macOS installer builds, which must run on those
+OSes via `scripts/package-app.sh`, and GUI tray/window tests that need a
+display.

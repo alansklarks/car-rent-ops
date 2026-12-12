@@ -1,31 +1,32 @@
 # Packaging with jpackage
 
-`scripts/package-application.sh` builds the frontend, packages the
-backend fat jar, creates a custom runtime image with the JavaFX modules,
-and runs `jpackage`.
+`scripts/package-app.sh` builds the frontend, packages the backend fat
+jar, stages the platform JavaFX modules, and runs `jpackage`. Output
+lands in `dist-app/` (same convention as hotel-ops).
 
 ```bash
-scripts/package-application.sh            # portable app-image (any OS, no extra tooling)
-scripts/package-application.sh deb        # Linux .deb      (needs dpkg-deb)
-scripts/package-application.sh rpm        # Linux .rpm      (needs rpmbuild)
-scripts/package-application.sh exe        # Windows .exe    (needs WiX 3.x, on Windows)
-scripts/package-application.sh msi        # Windows .msi    (needs WiX 3.x, on Windows)
-scripts/package-application.sh dmg        # macOS .dmg      (needs macOS + Xcode CLT)
+bash scripts/package-app.sh            # portable app-image (any OS, no extra tooling)
+bash scripts/package-app.sh deb        # Linux .deb      (needs dpkg-deb)
+bash scripts/package-app.sh rpm        # Linux .rpm      (needs rpmbuild)
+bash scripts/package-app.sh exe        # Windows .exe    (needs WiX 3.x, on Windows)
+bash scripts/package-app.sh msi        # Windows .msi    (needs WiX 3.x, on Windows)
+bash scripts/package-app.sh dmg        # macOS .dmg      (needs macOS + Xcode CLT)
 ```
 
-Environment overrides: `VERSION` (default `1.0.0`), `JAVAFX_VERSION`
-(default `23.0.2`, must match `backend/pom.xml`), `SKIP_TESTS=1`.
+Environment overrides: `JAVA_HOME` (jpackage is taken from it when set),
+`JAVAFX_VERSION` (default `23.0.2`, must match `backend/pom.xml`).
 
 ## What the package contains
 
 - The Spring Boot fat jar (`car-rental-desktop.jar`) with the React
   production assets already inside (`static/`), SQLite JDBC, Flyway,
-  PDF/Excel libraries.
-- A bundled JRE runtime image including `javafx.controls`, `javafx.web`
-  and `javafx.swing` — end users install nothing separately.
+  PDF/Excel libraries. It is launched via Spring Boot's `JarLauncher`
+  (the app classes live under `BOOT-INF/classes` in the fat jar).
+- A bundled JRE runtime image built by jpackage from the JDK plus the
+  JavaFX modules on the module path — end users install nothing separately.
 - Icons: `icons/car-rental.png` (Linux), `car-rental.ico` (Windows),
-  `car-rental.icns` (macOS). Regenerate with Pillow from the same drawing
-  code used originally (rounded blue square, car silhouette).
+  `car-rental.icns` (macOS), generated from one drawing (rounded blue
+  square, car silhouette).
 
 ## Data preservation
 

@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
-# Build the React production bundle and copy it into the backend's static
-# resources so Spring Boot serves it (including inside the JavaFX WebView).
+# Builds the React frontend and copies the production assets into the
+# backend's classpath (backend/src/main/resources/static), where Spring
+# Boot serves them inside the JavaFX WebView.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT/frontend"
-if [ -f package-lock.json ]; then
-  npm ci
-else
-  npm install
+if [ ! -d node_modules ]; then
+  npm install --no-audit --no-fund
 fi
 npm run build
-
-STATIC="$ROOT/backend/src/main/resources/static"
-mkdir -p "$STATIC"
-find "$STATIC" -mindepth 1 ! -name '.gitkeep' -delete
-cp -R dist/. "$STATIC"/
-echo "Frontend copied to $STATIC"
+rm -rf "$ROOT/backend/src/main/resources/static"
+mkdir -p "$ROOT/backend/src/main/resources/static"
+cp -r dist/. "$ROOT/backend/src/main/resources/static/"
+echo "Frontend assets copied to backend/src/main/resources/static/"

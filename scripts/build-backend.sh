@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Build the Spring Boot fat jar (includes the React static assets).
-# Set SKIP_TESTS=1 to skip the test suite.
+# Builds backend/target/car-rental-desktop.jar (Spring Boot fat jar).
+# Usage: scripts/build-backend.sh [--skip-tests]
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
-
-if [ "${SKIP_TESTS:-}" = "1" ]; then
-  mvn -f backend/pom.xml package -DskipTests
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT/backend"
+ARGS=(-q -DskipTests=false)
+for a in "$@"; do
+  if [ "$a" = "--skip-tests" ]; then ARGS=(-q -DskipTests=true); fi
+done
+if [ -x ./mvnw ]; then
+  ./mvnw "${ARGS[@]}" package
 else
-  mvn -f backend/pom.xml package
+  mvn "${ARGS[@]}" package
 fi
-echo "Jar: $ROOT/backend/target/car-rental-desktop.jar"
+echo "Built: $ROOT/backend/target/car-rental-desktop.jar"

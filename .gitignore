@@ -1,31 +1,20 @@
-# Maven / Java
 target/
-
-# Node / Vite
-node_modules/
-dist/
-
-# Secrets
-.env
-*.env
-
-# Logs & databases
+backend/target/
+frontend/node_modules/
+frontend/dist/
+backend/src/main/resources/static/
+data/
 *.log
 *.db
 *.sqlite
-
-# OS / editor
-.DS_Store
 .idea/
-.vscode/settings.json
-# Built frontend assets (scripts/build-frontend.sh copies them here)
-backend/src/main/resources/static/*
-!backend/src/main/resources/static/.gitkeep
-
-# Packaging outputs
+*.iml
+.DS_Store
+dist-app/
 packaging/output/
 packaging/input/
 packaging/runtime-image/
-
-# Local dev data
+.env
+*.env
+.vscode/settings.json
 .run/

@@ -4,9 +4,9 @@
 
 End users need **no separately installed Java, Node or database**:
 
-1. Build or receive the native package (`scripts/package-application.sh`,
+1. Build or receive the native package (`scripts/package-app.sh`,
    see `packaging/README.md`) — `.deb`/`app-image` on Linux, `.exe`/`.msi`
-   on Windows, `.dmg` on macOS.
+   on Windows, `.dmg` on macOS. Output: `dist-app/CarRental/`.
 2. Install it like any desktop app and launch **Car Rental**.
 3. On first launch the app:
    - creates the per-user data directory (below),
@@ -18,8 +18,12 @@ End users need **no separately installed Java, Node or database**:
 4. Sign in and **change the admin password** (Settings → Your password),
    then set your business profile under Settings.
 
-From source instead: `scripts/build-frontend.sh && scripts/build-backend.sh`,
-then `java -jar backend/target/car-rental-desktop.jar` (needs JDK 21+).
+From source instead: `bash scripts/build-frontend.sh && bash scripts/build-backend.sh`
+(Maven wrapper included — no system Maven needed), then
+`java -jar backend/target/car-rental-desktop.jar` (needs JDK 21+), or
+headless: add `--server-only` (port from `CARRENTAL_SERVER_PORT`,
+default 18080; dev convention is 18081 so it can sit next to a desktop
+instance on 18080).
 
 ## Data directories (preserved across upgrades)
 
@@ -83,4 +87,4 @@ Manual equivalent: stop the app, copy a backup file over
   integrity check; keep the corrupt file for forensics.
 - **WebView blank:** reload the window; in dev builds ensure the backend
   is reachable at the Vite proxy target (`VITE_BACKEND_URL`, default
-  `http://127.0.0.1:18080`).
+  `http://127.0.0.1:18081`).

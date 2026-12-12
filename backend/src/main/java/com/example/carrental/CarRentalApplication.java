@@ -8,12 +8,15 @@ import java.util.Arrays;
 public class CarRentalApplication {
 
     public static void main(String[] args) {
-        boolean headless = Arrays.asList(args).contains("--server") || Arrays.asList(args).contains("--headless")
+        // --server-only mirrors the hotel-ops convention; --server/--headless kept as aliases.
+        boolean headless = Arrays.asList(args).contains("--server-only") || Arrays.asList(args).contains("--server") || Arrays.asList(args).contains("--headless")
             || Boolean.getBoolean("carrental.headless")
             || "true".equalsIgnoreCase(System.getenv("CARRENTAL_HEADLESS"));
         if (headless) {
             // Resolve port before startup so WebConfig/data dir etc are consistent; Spring properties also set.
-            String portProp = System.getProperty("carrental.port", System.getenv("CARRENTAL_PORT"));
+            // Precedence: -Dcarrental.port > CARRENTAL_SERVER_PORT > CARRENTAL_PORT.
+            String portProp = System.getProperty("carrental.port",
+                System.getenv("CARRENTAL_SERVER_PORT") != null ? System.getenv("CARRENTAL_SERVER_PORT") : System.getenv("CARRENTAL_PORT"));
             int preferred = portProp == null ? 18080 : Integer.parseInt(portProp);
             // respect explicit server.port if provided via --server.port=
             int port = preferred;

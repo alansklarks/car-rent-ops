@@ -33,7 +33,9 @@ public class DesktopApplication extends Application {
             showSingleInstanceMessage(primaryStage);
             return;
         }
-        String portProp=System.getProperty("carrental.port", System.getenv("CARRENTAL_PORT"));
+        // Precedence: -Dcarrental.port > CARRENTAL_SERVER_PORT > CARRENTAL_PORT (default 18080).
+        String portProp=System.getProperty("carrental.port",
+            System.getenv("CARRENTAL_SERVER_PORT") != null ? System.getenv("CARRENTAL_SERVER_PORT") : System.getenv("CARRENTAL_PORT"));
         int preferred=portProp==null?18080:Integer.parseInt(portProp);
         port=AppPaths.findFreePort(preferred);
         System.setProperty("server.port", String.valueOf(port));
