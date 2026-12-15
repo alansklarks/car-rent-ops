@@ -34,7 +34,8 @@ it reached is using the scratch database before seeding or capturing anything, s
 directory is never touched. Screenshots are written to `docs/screenshots/light` and
 `docs/screenshots/dark`.
 
-### Pages (18, light & dark)
+<details>
+<summary><strong>Pages (18, light &amp; dark)</strong></summary>
 
 | Page | Light | Dark |
 | --- | --- | --- |
@@ -57,7 +58,10 @@ directory is never touched. Screenshots are written to `docs/screenshots/light` 
 | User accounts and roles | [![User accounts and roles](docs/screenshots/light/users.png)](docs/screenshots/light/users.png) | [![User accounts and roles](docs/screenshots/dark/users.png)](docs/screenshots/dark/users.png) |
 | Settings: business profile, pricing defaults, backups and preferences | [![Settings: business profile, pricing defaults, backups and preferences](docs/screenshots/light/settings.png)](docs/screenshots/light/settings.png) | [![Settings: business profile, pricing defaults, backups and preferences](docs/screenshots/dark/settings.png)](docs/screenshots/dark/settings.png) |
 
-### Dialogs (19, light & dark)
+</details>
+
+<details>
+<summary><strong>Dialogs (19, light &amp; dark)</strong></summary>
 
 | Dialog | Light | Dark |
 | --- | --- | --- |
@@ -80,6 +84,8 @@ directory is never touched. Screenshots are written to `docs/screenshots/light` 
 | Add user dialog | [![Add user dialog](docs/screenshots/light/dialog-add-user.png)](docs/screenshots/light/dialog-add-user.png) | [![Add user dialog](docs/screenshots/dark/dialog-add-user.png)](docs/screenshots/dark/dialog-add-user.png) |
 | Delete user confirmation | [![Delete user confirmation](docs/screenshots/light/dialog-delete-user.png)](docs/screenshots/light/dialog-delete-user.png) | [![Delete user confirmation](docs/screenshots/dark/dialog-delete-user.png)](docs/screenshots/dark/dialog-delete-user.png) |
 | Restore database confirmation (Settings, backup & recovery) | [![Restore database confirmation (Settings, backup & recovery)](docs/screenshots/light/dialog-restore-database.png)](docs/screenshots/light/dialog-restore-database.png) | [![Restore database confirmation (Settings, backup & recovery)](docs/screenshots/dark/dialog-restore-database.png)](docs/screenshots/dark/dialog-restore-database.png) |
+
+</details>
 
 ## Quick start
 
